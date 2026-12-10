@@ -12,11 +12,11 @@ interface LocationDao {
     suspend fun insert(sample: LocationSampleEntity)
 
     // Room émet une nouvelle liste dès que l'historique change
-    @Query("SELECT * FROM location_samples ORDER BY timestamp DESC")
+    @Query("SELECT * FROM location_samples ORDER BY timestamp DESC, id DESC")
     fun observeAll(): Flow<List<LocationSampleEntity>>
 
     // Renvoie le relevé le plus récent, ou null si l'historique est vide
-    @Query("SELECT * FROM location_samples ORDER BY timestamp DESC LIMIT 1")
+    @Query("SELECT * FROM location_samples ORDER BY timestamp DESC, id DESC LIMIT 1")
     suspend fun getLatest(): LocationSampleEntity?
 
     // Supprime tous les relevés
