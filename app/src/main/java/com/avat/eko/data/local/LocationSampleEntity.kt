@@ -4,7 +4,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 
 /**
- * Un relever local de position enregistrer par EKO
+ * Un relevé local de position enregistré par EKO
  *
  * Chaque instance correspond a une ligne dans la table Room
  */
