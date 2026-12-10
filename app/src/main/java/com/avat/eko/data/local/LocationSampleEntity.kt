@@ -2,6 +2,7 @@ package com.avat.eko.data.local
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.Index
 
 /**
  * Un relevé local de position enregistré par EKO
@@ -9,7 +10,7 @@ import androidx.room.PrimaryKey
  * Chaque instance correspond a une ligne dans la table Room
  */
 
-@Entity(tableName = "location_samples")
+@Entity(tableName = "location_samples", indices = [androidx.room.Index(value = ["timestamp"])])
 data class LocationSampleEntity(
     @PrimaryKey(autoGenerate = true)
     val id: Long = 0,
