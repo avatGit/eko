@@ -9,10 +9,11 @@
         <include .../>
         <exclude .../>
         -->
-        <exclude domain="database" path="eko_database" />
     </cloud-backup>
+    <!--
     <device-transfer>
-        <exclude domain="database" path="eko_database" />
+        <include .../>
+        <exclude .../>
     </device-transfer>
-
+    -->
 </data-extraction-rules>

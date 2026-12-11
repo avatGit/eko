@@ -10,5 +10,4 @@
    <include domain="sharedpref" path="."/>
    <exclude domain="sharedpref" path="device.xml"/>
 -->
-    <exclude domain="database" path="eko_database" />
 </full-backup-content>
