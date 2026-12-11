@@ -1,6 +1,7 @@
 *.iml
 .gradle
 /local.properties
+.idea
 .idea/deploymentTargetSelector.xml
 .idea/androidTestResultsUserPreferences.xml
 /.idea/caches
