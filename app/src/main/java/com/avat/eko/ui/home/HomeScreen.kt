@@ -163,7 +163,7 @@ fun HomeScreen(
                             text = if (protectionActive) {
                                 "L’enregistrement des positions est actif."
                             } else {
-                                reactivationMessage ?: "Réactivation prévue à 18:30"
+                                reactivationMessage ?: "Suivi désactivé"
                             },
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontStyle = if (protectionActive) FontStyle.Italic else FontStyle.Normal
