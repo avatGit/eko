@@ -51,6 +51,7 @@ fun EkoApp() {
         }
 
         EkoScreen.HISTORY -> {
+            androidx.activity.compose.BackHandler { currentScreen = EkoScreen.HOME }
             HistoryScreen(
                 locations = sampleLocations,
                 onBack = {
