@@ -20,7 +20,7 @@ val EkoOrangeText = Color(0xFFFC9F70)
 // Text Colors
 val EkoTextPrimary = Color(0xFFFFFFFF)
 val EkoTextSecondary = Color(0xFF9CA3AF)
-val EkoTextMuted = Color(0xFF6B7280)
+val EkoTextMuted = Color(0xFF7D8492)
 
 // Material defaults compatibility
 val Purple80 = Color(0xFFD0BCFF)
