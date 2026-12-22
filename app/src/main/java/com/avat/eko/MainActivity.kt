@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.avat.eko.ui.EkoApp
 import com.avat.eko.ui.theme.EKOTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,11 +21,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             EKOTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
+                     androidx.compose.foundation.layout.Box(modifier = Modifier.padding(innerPadding)) {
+                         EkoApp()
+                     }
+                 }
             }
         }
     }
