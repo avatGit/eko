@@ -75,7 +75,7 @@ fun HistoryScreen(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(onClick = onBack)
-                    .padding(vertical = 4.dp, horizontal = 2.dp),
+                    .padding(vertical = 78.dp, horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BackArrowIcon(

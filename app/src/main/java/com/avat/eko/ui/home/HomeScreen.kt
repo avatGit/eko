@@ -517,6 +517,7 @@ fun DisableProtectionContent(
 
             // Action Buttons
             Button(
+                enabled = selectedOption != 4 || customHours > 0 || customMinutes > 0,
                 onClick = {
                     val minutes = when (selectedOption) {
                         0 -> 30
@@ -903,7 +904,7 @@ fun HomeScreenActivePreview() {
         HomeScreen(
             protectionActive = true,
             reactivationMessage = null,
-            lastPositionMessage = "16 déc. 2026 à 14:32\n48,8566° N  ·  2,3522° E",
+            lastPositionMessage = "16 déc. 2026 à 14:32\n48,8566° N  ·  2,3522° E\nPrécision estimée : ± 8 m",
             onToggleProtection = {},
             onOpenHistory = {}
         )
