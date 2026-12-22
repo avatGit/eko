@@ -1,5 +1,6 @@
 package com.avat.eko.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,10 +9,12 @@ import androidx.compose.runtime.setValue
 import com.avat.eko.ui.history.HistoryScreen
 import com.avat.eko.ui.history.LocationHistoryItem
 import com.avat.eko.ui.home.HomeScreen
+import com.avat.eko.ui.permissions.PermissionsScreen
 
 private enum class EkoScreen {
     HOME,
-    HISTORY
+    HISTORY,
+    PERMISSIONS
 }
 
 @Composable
@@ -20,8 +23,11 @@ fun EkoApp() {
         mutableStateOf(EkoScreen.HOME)
     }
 
-    // État temporaire pour vérifier l'interface avant la connexion au DataStore.
     var protectionActive by remember {
+        mutableStateOf(false)
+    }
+
+    var permissionsGranted by remember {
         mutableStateOf(false)
     }
 
@@ -40,22 +46,39 @@ fun EkoApp() {
             HomeScreen(
                 protectionActive = protectionActive,
                 reactivationMessage = if (!protectionActive) "Réactivation prévue à 18:30" else null,
-                lastPositionMessage = if (protectionActive) "16 déc. 2026 à 14:32\n48,8566° N · 2,3522° E" else null,
+                lastPositionMessage = if (protectionActive) "16 déc. 2026 à 14:32\n48,8566° N · 2,3522° E\nPrécision estimée : ± 8 m" else null,
                 onToggleProtection = {
                     protectionActive = !protectionActive
                 },
                 onOpenHistory = {
                     currentScreen = EkoScreen.HISTORY
+                },
+                permissionsGranted = permissionsGranted,
+                onOpenPermissions = {
+                    currentScreen = EkoScreen.PERMISSIONS
                 }
             )
         }
 
         EkoScreen.HISTORY -> {
-            androidx.activity.compose.BackHandler { currentScreen = EkoScreen.HOME }
+            BackHandler { currentScreen = EkoScreen.HOME }
             HistoryScreen(
                 locations = sampleLocations,
                 onBack = {
                     currentScreen = EkoScreen.HOME
+                }
+            )
+        }
+
+        EkoScreen.PERMISSIONS -> {
+            BackHandler { currentScreen = EkoScreen.HOME }
+            PermissionsScreen(
+                onBack = {
+                    currentScreen = EkoScreen.HOME
+                },
+                onPermissionAction = {
+                    // Câblage de démonstration pour basculer les autorisations
+                    permissionsGranted = !permissionsGranted
                 }
             )
         }
