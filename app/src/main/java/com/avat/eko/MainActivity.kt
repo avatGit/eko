@@ -20,7 +20,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             EKOTheme {
-                EkoApp()
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                     androidx.compose.foundation.layout.Box(modifier = Modifier.padding(innerPadding)) {
+                         EkoApp()
+                     }
+                 }
             }
         }
     }
