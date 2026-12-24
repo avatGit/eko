@@ -75,6 +75,8 @@ fun HomeScreen(
     lastPositionMessage: String?,
     onToggleProtection: () -> Unit,
     onOpenHistory: () -> Unit,
+    permissionsGranted: Boolean = true,
+    onOpenPermissions: () -> Unit = {}
 ) {
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -88,18 +90,23 @@ fun HomeScreen(
         ) {
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Header EKO
-            Text(
-                text = "EKO",
-                style = MaterialTheme.typography.displayLarge,
-                color = EkoTextPrimary
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = "Suivi des positions du telephone" ,
-                style = MaterialTheme.typography.bodyMedium,
-                color = EkoTextSecondary
-            )
+            // Header EKO - Title and Subtitle side by side as in mockups
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "EKO",
+                    style = MaterialTheme.typography.displayLarge,
+                    color = EkoTextPrimary
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = "Suivi des positions du téléphone",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = EkoTextSecondary,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
             HorizontalDivider(color = EkoBorder)
@@ -116,10 +123,11 @@ fun HomeScreen(
             // Status Card / Badge
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (protectionActive) EkoGreenContainer else EkoOrangeContainer
-                )
+                    containerColor = Color.Transparent
+                ),
+
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -128,7 +136,7 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .background(
                                 if (protectionActive) Color(0xFF1B4031) else Color(0xFF4B281D)
                             ),
@@ -153,7 +161,7 @@ fun HomeScreen(
 
                     Column {
                         Text(
-                            text = if (protectionActive) "Active" else "Désactivée",
+                            text = if (protectionActive) "Actif" else "Désactivée",
                             style = MaterialTheme.typography.titleMedium,
                             color = if (protectionActive) EkoGreenText else EkoOrangeText,
                             fontWeight = FontWeight.Bold
@@ -163,7 +171,7 @@ fun HomeScreen(
                             text = if (protectionActive) {
                                 "L’enregistrement des positions est actif."
                             } else {
-                                reactivationMessage ?: "Suivi désactivé"
+                                reactivationMessage ?: "Réactivation prévue à 18:30"
                             },
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontStyle = if (protectionActive) FontStyle.Italic else FontStyle.Normal
@@ -178,7 +186,7 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 28.dp),
+                    .padding(top = 28.dp, bottom = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Box(
@@ -212,6 +220,74 @@ fun HomeScreen(
                 )
             }
 
+            // Card Autorisations under circular tracking button
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .border(1.dp, EkoBorder, RoundedCornerShape(6.dp))
+                    .clickable(onClick = onOpenPermissions),
+                shape = RoundedCornerShape(6.dp),
+                colors = CardDefaults.cardColors(containerColor = EkoSurface)
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.Transparent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (permissionsGranted) {
+                            CheckMarkIcon(
+                                modifier = Modifier.size(20.dp),
+                                tint = EkoGreenText
+                            )
+                        } else {
+                            ExclamationIcon(
+                                modifier = Modifier.size(20.dp),
+                                tint = EkoOrangeText
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Autorisations",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = EkoTextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = if (permissionsGranted) "Autorisations essentielles accordées" else "Configuration incomplète",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (permissionsGranted) EkoGreenText else EkoOrangeText,
+                            fontWeight = FontWeight.Medium
+                        )
+                        if (!permissionsGranted) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = "Gérer les autorisations",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = EkoTextSecondary
+                            )
+                        }
+                    }
+
+                    ChevronRightIcon(
+                        modifier = Modifier.size(20.dp),
+                        tint = EkoTextSecondary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
             // Section Dernière position
             Text(
                 text = "Dernière position",
@@ -223,8 +299,8 @@ fun HomeScreen(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(1.dp, EkoBorder, RoundedCornerShape(14.dp)),
-                shape = RoundedCornerShape(14.dp),
+                    .border(1.dp, EkoBorder, RoundedCornerShape(6.dp)),
+                shape = RoundedCornerShape(6.dp),
                 colors = CardDefaults.cardColors(containerColor = EkoSurface)
             ) {
                 Row(
@@ -234,8 +310,7 @@ fun HomeScreen(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(EkoSurfaceVariant),
+                            .clip(RoundedCornerShape(6.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         LocationPinIcon(
@@ -255,10 +330,10 @@ fun HomeScreen(
                                 color = EkoTextPrimary,
                                 fontWeight = FontWeight.SemiBold
                             )
-                            if (lines.size > 1) {
+                            lines.drop(1).forEach { line ->
                                 Spacer(modifier = Modifier.height(2.dp))
                                 Text(
-                                    text = lines[1],
+                                    text = line,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = EkoTextSecondary
                                 )
@@ -287,7 +362,7 @@ fun HomeScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable(onClick = onOpenHistory)
                     .padding(vertical = 12.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -366,7 +441,7 @@ fun DisableProtectionContent(
                 Box(
                     modifier = Modifier
                         .size(32.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(RoundedCornerShape(6.dp))
                         .background(EkoOrangeContainer),
                     contentAlignment = Alignment.Center
                 ) {
@@ -426,10 +501,10 @@ fun DisableProtectionContent(
                         .border(
                             width = 1.dp,
                             color = if (isSelected) EkoOrangeText else EkoBorder,
-                            shape = RoundedCornerShape(12.dp)
+                            shape = RoundedCornerShape(6.dp)
                         )
                         .clickable { selectedOption = index },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(6.dp),
                     colors = CardDefaults.cardColors(containerColor = EkoSurface)
                 ) {
                     Row(
@@ -462,8 +537,8 @@ fun DisableProtectionContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 4.dp, bottom = 6.dp)
-                            .border(1.dp, EkoBorder, RoundedCornerShape(12.dp)),
-                        shape = RoundedCornerShape(12.dp),
+                            .border(1.dp, EkoBorder, RoundedCornerShape(6.dp)),
+                        shape = RoundedCornerShape(6.dp),
                         colors = CardDefaults.cardColors(containerColor = EkoSurfaceVariant)
                     ) {
                         Column(modifier = Modifier.padding(16.dp)) {
@@ -517,7 +592,6 @@ fun DisableProtectionContent(
 
             // Action Buttons
             Button(
-                enabled = selectedOption != 4 || customHours > 0 || customMinutes > 0,
                 onClick = {
                     val minutes = when (selectedOption) {
                         0 -> 30
@@ -532,7 +606,7 @@ fun DisableProtectionContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(6.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = EkoOrangeSuspended,
                     contentColor = Color(0xFF0F1012)
@@ -575,8 +649,8 @@ private fun CustomStepper(
 ) {
     Row(
         modifier = modifier
-            .border(1.dp, EkoBorder, RoundedCornerShape(10.dp))
-            .background(EkoSurface, RoundedCornerShape(10.dp))
+            .border(1.dp, EkoBorder, RoundedCornerShape(6.dp))
+            .background(EkoSurface, RoundedCornerShape(6.dp))
             .padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
@@ -607,6 +681,46 @@ private fun CustomStepper(
                 tint = EkoOrangeText
             )
         }
+    }
+}
+
+@Composable
+fun CheckMarkIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = EkoGreenText
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val strokeW = w * 0.12f
+
+        val checkPath = Path().apply {
+            moveTo(w * 0.22f, h * 0.50f)
+            lineTo(w * 0.42f, h * 0.70f)
+            lineTo(w * 0.78f, h * 0.30f)
+        }
+        drawPath(checkPath, tint, style = Stroke(strokeW, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+@Composable
+fun ExclamationIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = EkoOrangeText
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val strokeW = w * 0.10f
+
+        drawCircle(
+            color = tint,
+            radius = w * 0.38f,
+            center = Offset(w / 2, h / 2),
+            style = Stroke(width = strokeW)
+        )
+        drawLine(tint, Offset(w * 0.5f, h * 0.28f), Offset(w * 0.5f, h * 0.52f), strokeW, StrokeCap.Round)
+        drawCircle(tint, radius = strokeW * 0.6f, center = Offset(w * 0.5f, h * 0.68f))
     }
 }
 
@@ -906,7 +1020,25 @@ fun HomeScreenActivePreview() {
             reactivationMessage = null,
             lastPositionMessage = "16 déc. 2026 à 14:32\n48,8566° N  ·  2,3522° E\nPrécision estimée : ± 8 m",
             onToggleProtection = {},
-            onOpenHistory = {}
+            onOpenHistory = {},
+            permissionsGranted = true,
+            onOpenPermissions = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun HomeScreenPermissionsIncompletePreview() {
+    EKOTheme {
+        HomeScreen(
+            protectionActive = true,
+            reactivationMessage = null,
+            lastPositionMessage = "16 déc. 2026 à 14:32\n48,8566° N  ·  2,3522° E\nPrécision estimée : ± 8 m",
+            onToggleProtection = {},
+            onOpenHistory = {},
+            permissionsGranted = false,
+            onOpenPermissions = {}
         )
     }
 }
@@ -920,7 +1052,9 @@ fun HomeScreenDisabledPreview() {
             reactivationMessage = "Réactivation prévue à 18:30",
             lastPositionMessage = null,
             onToggleProtection = {},
-            onOpenHistory = {}
+            onOpenHistory = {},
+            permissionsGranted = false,
+            onOpenPermissions = {}
         )
     }
 }

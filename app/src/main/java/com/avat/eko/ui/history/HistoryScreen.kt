@@ -73,9 +73,9 @@ fun HistoryScreen(
             // Back button
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(6.dp))
                     .clickable(onClick = onBack)
-                    .padding(vertical = 78.dp, horizontal = 2.dp),
+                    .padding(vertical = 4.dp, horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 BackArrowIcon(
@@ -122,8 +122,7 @@ fun HistoryScreen(
                     Box(
                         modifier = Modifier
                             .size(64.dp)
-                            .border(1.dp, EkoBorder, RoundedCornerShape(16.dp))
-                            .background(EkoSurface, RoundedCornerShape(16.dp)),
+                            .border(1.dp, EkoBorder, RoundedCornerShape(6.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         TargetCrosshairIcon(
@@ -190,8 +189,8 @@ private fun LocationHistoryCard(location: LocationHistoryItem) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, EkoBorder, RoundedCornerShape(14.dp)),
-        shape = RoundedCornerShape(14.dp),
+            .border(1.dp, EkoBorder, RoundedCornerShape(6.dp)),
+        shape = RoundedCornerShape(6.dp),
         colors = CardDefaults.cardColors(containerColor = EkoSurface)
     ) {
         Row(
@@ -201,8 +200,7 @@ private fun LocationHistoryCard(location: LocationHistoryItem) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(EkoSurfaceVariant),
+                    .clip(RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 LocationPinIcon(
