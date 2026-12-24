@@ -69,51 +69,65 @@ data class PermissionItem(
 @Composable
 fun PermissionsScreen(
     onBack: () -> Unit,
+    permissionStates: Map<String, Boolean>,
     onPermissionAction: (permissionId: String) -> Unit = {}
 ) {
+
+    fun permissionItem(
+        id: String,
+        title: String,
+        description: String,
+        actionWhenMissing: String
+    ): PermissionItem  {
+        val isGranted = permissionStates[id] == true
+
+        return PermissionItem(
+            id = id,
+            title = title,
+            description = description,
+            isGranted = isGranted,
+            statusText = when {
+                isGranted -> "Accordé"
+                id == "location_background" -> "A configurer"
+                else -> "A autoriser"
+            },
+            actionText = if(isGranted) null else actionWhenMissing
+        )
+    }
+
     val essentialPermissions = listOf(
-        PermissionItem(
+        permissionItem(
             id = "location_precise",
             title = "Localisation précise",
             description = "Enregistre la position du téléphone.",
-            isGranted = true,
-            statusText = "✓ Accordée",
-            actionText = null
+            actionWhenMissing = "Autoriser"
         ),
-        PermissionItem(
+        permissionItem(
             id = "location_background",
             title = "Localisation en arrière-plan",
             description = "Enregistre les positions lorsque l’application est fermée.",
-            isGranted = false,
-            statusText = "À configurer",
-            actionText = "Gérer"
+            actionWhenMissing = "Gérer"
         ),
-        PermissionItem(
+        permissionItem(
             id = "sms_receive",
             title = "Réception des SMS",
             description = "Recevoir une demande de récupération.",
-            isGranted = false,
-            statusText = "À autoriser",
-            actionText = "Autoriser"
+            actionWhenMissing = "Autoriser"
         ),
-        PermissionItem(
+        permissionItem(
             id = "sms_send",
             title = "Envoi des SMS",
             description = "Transmettre la position au demandeur.",
-            isGranted = true,
-            statusText = "✓ Accordée",
-            actionText = null
+            actionWhenMissing = "Autoriser"
         )
     )
 
     val optionalPermissions = listOf(
-        PermissionItem(
+        permissionItem(
             id = "notifications",
             title = "Notifications",
             description = "Recevoir les rappels et les avis de réactivation.",
-            isGranted = false,
-            statusText = "À autoriser",
-            actionText = "Autoriser"
+            actionWhenMissing = "Autoriser"
         )
     )
 
@@ -448,7 +462,14 @@ private fun TargetCrosshairIcon(
 @Preview(showBackground = true)
 @Composable
 fun PermissionsScreenPreview() {
-    EKOTheme {
-        PermissionsScreen(onBack = {})
-    }
+    PermissionsScreen(
+        onBack = {},
+        permissionStates = mapOf(
+            "location_precise" to true,
+            "location_background" to false,
+            "sms_receive" to false,
+            "sms_send" to true,
+            "notifications" to false
+        )
+    )
 }
