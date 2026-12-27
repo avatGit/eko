@@ -15,11 +15,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.core.content.ContextCompat
 import com.avat.eko.ui.history.HistoryScreen
 import com.avat.eko.ui.history.LocationHistoryItem
 import com.avat.eko.ui.home.HomeScreen
 import com.avat.eko.ui.permissions.PermissionsScreen
+
+import android.content.Context
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.content.ContextCompat
+import com.avat.eko.data.preferences.ProtectionSettings
+import com.avat.eko.data.preferences.ProtectionSettingsStore
+import com.avat.eko.location.LocationTrackingService
+import kotlinx.coroutines.launch
 
 private enum class EkoScreen {
     HOME,
@@ -35,14 +43,24 @@ fun EkoApp() {
         mutableStateOf(EkoScreen.HOME)
     }
 
-    var protectionActive by remember {
-        mutableStateOf(false)
+    val settingsStore = remember {
+        ProtectionSettingsStore(context)
     }
+
+    val settings by settingsStore.settings.collectAsState(
+        initial = ProtectionSettings()
+    )
+
+    val coroutineScope = rememberCoroutineScope()
+
+    val protectionActive = settings.isProtectionActive
 
     // Les états sont lus au démarrage puis actualisés après chaque demande.
     var permissionStates by remember {
         mutableStateOf(readPermissionStates(context))
     }
+
+    val locationPermissionsGranted = permissionStates["location_precise"] == true && permissionStates["location_background"] == true
 
     fun refreshPermissionStates() {
         permissionStates = readPermissionStates(context)
@@ -120,7 +138,32 @@ fun EkoApp() {
                     null
                 },
                 onToggleProtection = {
-                    protectionActive = !protectionActive
+                    if (protectionActive) {
+                        coroutineScope.launch {
+                            settingsStore.disableUntilManualReactivation(
+                                disabledSinceMillis = System.currentTimeMillis()
+                            )
+                            context.stopService(
+                                Intent(context, LocationTrackingService::class.java)
+                            )
+                        }
+                    } else if (locationPermissionsGranted) {
+                        coroutineScope.launch {
+                            val serviceIntent =
+                                Intent(context, LocationTrackingService::class.java).apply {
+                                    action = LocationTrackingService.ACTION_START
+                                }
+
+                            try {
+                                ContextCompat.startForegroundService(context, serviceIntent)
+                                settingsStore.activateProtection()
+                            } catch (_: SecurityException) {
+                                context.stopService(serviceIntent)
+                            }
+                        }
+                    } else {
+                        currentScreen = EkoScreen.PERMISSIONS
+                    }
                 },
                 onOpenHistory = {
                     currentScreen = EkoScreen.HISTORY
