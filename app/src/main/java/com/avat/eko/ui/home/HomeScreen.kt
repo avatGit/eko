@@ -453,14 +453,14 @@ fun extractCoordinatesToCopy(text: String): String {
 }
 
 /**
- * Composable pour l'écran de suspension / désactivation temporaire du suivi (Maquette Image 1).
+ * Composable pour l'écran de suspension / désactivation temporaire du suivi.
  */
 @Composable
 fun DisableProtectionContent(
     onConfirm: (durationMinutes: Int?) -> Unit,
     onCancel: () -> Unit
 ) {
-    var selectedOption by remember { mutableIntStateOf(0) }
+    var selectedOption by remember { mutableIntStateOf(4) }
     var customHours by remember { mutableIntStateOf(2) }
     var customMinutes by remember { mutableIntStateOf(15) }
 
@@ -525,10 +525,11 @@ fun DisableProtectionContent(
             Spacer(modifier = Modifier.height(14.dp))
 
             val options = listOf(
-                "30 minutes",
                 "1 heure",
+                "3 heures",
                 "8 heures",
-                "Jusqu'à réactivation manuelle",
+                "24 heures",
+                "Jusqu’à réactivation manuelle",
                 "Choisir une durée..."
             )
 
@@ -572,7 +573,7 @@ fun DisableProtectionContent(
                     }
                 }
 
-                if (index == 4 && isSelected) {
+                if (index == 5 && isSelected) {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -634,11 +635,12 @@ fun DisableProtectionContent(
             Button(
                 onClick = {
                     val minutes = when (selectedOption) {
-                        0 -> 30
-                        1 -> 60
+                        0 -> 60
+                        1 -> 180
                         2 -> 480
-                        3 -> null
-                        4 -> (customHours * 60) + customMinutes
+                        3 -> 1440
+                        4 -> null
+                        5 -> (customHours * 60) + customMinutes
                         else -> null
                     }
                     onConfirm(minutes)
