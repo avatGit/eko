@@ -1,5 +1,9 @@
 package com.avat.eko.ui.history
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,11 +38,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.avat.eko.ui.home.CopyIcon
 import com.avat.eko.ui.home.LocationPinIcon
 import com.avat.eko.ui.home.LockIcon
+import com.avat.eko.ui.home.extractCoordinatesToCopy
 import com.avat.eko.ui.theme.EKOTheme
 import com.avat.eko.ui.theme.EkoBackground
 import com.avat.eko.ui.theme.EkoBorder
@@ -51,7 +58,8 @@ import com.avat.eko.ui.theme.EkoTextSecondary
 data class LocationHistoryItem(
     val date: String,
     val coordinates: String,
-    val accuracy: String?
+    val accuracy: String?,
+    val rawCoordinates: String? = null
 )
 
 @Composable
@@ -186,6 +194,8 @@ fun HistoryScreen(
 
 @Composable
 private fun LocationHistoryCard(location: LocationHistoryItem) {
+    val context = LocalContext.current
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -239,6 +249,30 @@ private fun LocationHistoryCard(location: LocationHistoryItem) {
                         text = formattedAccuracy,
                         style = MaterialTheme.typography.bodySmall,
                         color = EkoTextSecondary
+                    )
+                }
+            }
+
+            // Copy Action Button
+            val textToCopy = location.rawCoordinates ?: extractCoordinatesToCopy(location.coordinates)
+            if (textToCopy.isNotBlank()) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(EkoSurfaceVariant)
+                        .clickable {
+                            val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            val clip = ClipData.newPlainText("Coordonnées", textToCopy)
+                            clipboardManager?.setPrimaryClip(clip)
+                            Toast.makeText(context, "Coordonnées copiées", Toast.LENGTH_SHORT).show()
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    CopyIcon(
+                        modifier = Modifier.size(16.dp),
+                        tint = EkoTextSecondary
                     )
                 }
             }
@@ -325,11 +359,11 @@ fun HistoryScreenPopulatedPreview() {
     EKOTheme {
         HistoryScreen(
             locations = listOf(
-                LocationHistoryItem("16 déc. 2026 à 14:32", "48,8566° N · 2,3522° E", "8 m"),
-                LocationHistoryItem("16 déc. 2026 à 13:48", "48,8591° N · 2,3470° E", "12 m"),
-                LocationHistoryItem("16 déc. 2026 à 12:16", "48,8610° N · 2,3361° E", "15 m"),
-                LocationHistoryItem("15 déc. 2026 à 19:05", "48,8528° N · 2,3498° E", "9 m"),
-                LocationHistoryItem("15 déc. 2026 à 17:41", "48,8486° N · 2,3553° E", null)
+                LocationHistoryItem("16 déc. 2026 à 14:32", "48,8566° N · 2,3522° E", "8 m", "48.8566, 2.3522"),
+                LocationHistoryItem("16 déc. 2026 à 13:48", "48,8591° N · 2,3470° E", "12 m", "48.8591, 2.3470"),
+                LocationHistoryItem("16 déc. 2026 à 12:16", "48,8610° N · 2,3361° E", "15 m", "48.8610, 2.3361"),
+                LocationHistoryItem("15 déc. 2026 à 19:05", "48,8528° N · 2,3498° E", "9 m", "48.8528, 2.3498"),
+                LocationHistoryItem("15 déc. 2026 à 17:41", "48,8486° N · 2,3553° E", null, "48.8486, 2.3553")
             ),
             onBack = {}
         )
