@@ -10,16 +10,31 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
+import com.avat.eko.data.local.EkoDatabase
+import com.avat.eko.data.local.LocationSampleEntity
+import com.avat.eko.data.preferences.ProtectionSettings
+import com.avat.eko.data.preferences.ProtectionSettingsStore
+import com.avat.eko.data.repository.EkoRepository
+import com.avat.eko.location.LocationTrackingService
 import com.avat.eko.ui.history.HistoryScreen
+import com.avat.eko.ui.history.HistoryViewModel
 import com.avat.eko.ui.history.LocationHistoryItem
 import com.avat.eko.ui.home.HomeScreen
+import com.avat.eko.ui.home.HomeViewModel
 import com.avat.eko.ui.permissions.PermissionsScreen
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 private enum class EkoScreen {
     HOME,
@@ -31,18 +46,44 @@ private enum class EkoScreen {
 fun EkoApp() {
     val context = LocalContext.current
 
+    val repository = remember(context) {
+        EkoRepository(
+            EkoDatabase.getDatabase(context).locationDao()
+        )
+    }
+
+    val homeViewModel = remember(repository) {
+        HomeViewModel(repository)
+    }
+
+    val historyViewModel = remember(repository) {
+        HistoryViewModel(repository)
+    }
+
+    val latestLocation by homeViewModel.latestLocation.collectAsState(initial = null)
+    val savedLocations by historyViewModel.locations.collectAsState(initial = emptyList())
+
     var currentScreen by remember {
         mutableStateOf(EkoScreen.HOME)
     }
 
-    var protectionActive by remember {
-        mutableStateOf(false)
+    val settingsStore = remember {
+        ProtectionSettingsStore(context)
     }
 
-    // Les états sont lus au démarrage puis actualisés après chaque demande.
+    val settings by settingsStore.settings.collectAsState(
+        initial = ProtectionSettings()
+    )
+
+    val coroutineScope = rememberCoroutineScope()
+
+    val protectionActive = settings.isProtectionActive
+
     var permissionStates by remember {
         mutableStateOf(readPermissionStates(context))
     }
+
+    val locationPermissionsGranted = permissionStates["location_precise"] == true && permissionStates["location_background"] == true
 
     fun refreshPermissionStates() {
         permissionStates = readPermissionStates(context)
@@ -55,43 +96,12 @@ fun EkoApp() {
             refreshPermissionStates()
         }
 
-    // Le callback est appelé quand l'utilisateur revient des réglages Android.
     val settingsLauncher =
         rememberLauncherForActivityResult(
             contract = ActivityResultContracts.StartActivityForResult()
         ) {
             refreshPermissionStates()
         }
-
-    val sampleLocations = remember {
-        listOf(
-            LocationHistoryItem(
-                "16 déc. 2026 à 14:32",
-                "48,8566° N · 2,3522° E",
-                "8 m"
-            ),
-            LocationHistoryItem(
-                "16 déc. 2026 à 13:48",
-                "48,8591° N · 2,3470° E",
-                "12 m"
-            ),
-            LocationHistoryItem(
-                "16 déc. 2026 à 12:16",
-                "48,8610° N · 2,3361° E",
-                "15 m"
-            ),
-            LocationHistoryItem(
-                "15 déc. 2026 à 19:05",
-                "48,8528° N · 2,3498° E",
-                "9 m"
-            ),
-            LocationHistoryItem(
-                "15 déc. 2026 à 17:41",
-                "48,8486° N · 2,3553° E",
-                null
-            )
-        )
-    }
 
     val essentialPermissionIds = listOf(
         "location_precise",
@@ -112,15 +122,39 @@ fun EkoApp() {
                 } else {
                     null
                 },
-                lastPositionMessage = if (protectionActive) {
-                    "16 déc. 2026 à 14:32\n" +
-                            "48,8566° N · 2,3522° E\n" +
-                            "Précision estimée : ± 8 m"
-                } else {
-                    null
+                lastPositionMessage = latestLocation?.let { location ->
+                    formatLocation(location)
+                },
+                lastPositionRawCoordinates = latestLocation?.let { location ->
+                    formatRawCoordinates(location.latitude, location.longitude)
                 },
                 onToggleProtection = {
-                    protectionActive = !protectionActive
+                    if (protectionActive) {
+                        coroutineScope.launch {
+                            settingsStore.disableUntilManualReactivation(
+                                disabledSinceMillis = System.currentTimeMillis()
+                            )
+                            context.stopService(
+                                Intent(context, LocationTrackingService::class.java)
+                            )
+                        }
+                    } else if (locationPermissionsGranted) {
+                        coroutineScope.launch {
+                            val serviceIntent =
+                                Intent(context, LocationTrackingService::class.java).apply {
+                                    action = LocationTrackingService.ACTION_START
+                                }
+
+                            try {
+                                ContextCompat.startForegroundService(context, serviceIntent)
+                                settingsStore.activateProtection()
+                            } catch (_: SecurityException) {
+                                context.stopService(serviceIntent)
+                            }
+                        }
+                    } else {
+                        currentScreen = EkoScreen.PERMISSIONS
+                    }
                 },
                 onOpenHistory = {
                     currentScreen = EkoScreen.HISTORY
@@ -138,7 +172,14 @@ fun EkoApp() {
             }
 
             HistoryScreen(
-                locations = sampleLocations,
+                locations = savedLocations.map { location ->
+                    LocationHistoryItem(
+                        date = formatTimestamp(location.timestamp),
+                        coordinates = formatCoordinates(location.latitude, location.longitude),
+                        accuracy = location.accuracyMeters?.let { "${it.toInt()} m" },
+                        rawCoordinates = formatRawCoordinates(location.latitude, location.longitude)
+                    )
+                },
                 onBack = {
                     currentScreen = EkoScreen.HOME
                 }
@@ -234,4 +275,54 @@ private fun readPermissionStates(
                     true
                 }
     )
+}
+
+private fun formatLocation(location: LocationSampleEntity): String {
+    val coordinates = formatCoordinates(
+        location.latitude,
+        location.longitude
+    )
+
+    val accuracy = location.accuracyMeters
+        ?.let { "\nPrécision estimée : ± ${it.toInt()} m" }
+        ?: ""
+
+    val battery = location.batteryLevelPercent
+        ?.let { "\nBatterie : $it %" }
+        ?: ""
+
+    return "${formatTimestamp(location.timestamp)}\n$coordinates$accuracy$battery"
+}
+
+private fun formatRawCoordinates(
+    latitude: Double,
+    longitude: Double
+): String {
+    return String.format(Locale.US, "%.6f, %.6f", latitude, longitude)
+}
+
+private fun formatCoordinates(
+    latitude: Double,
+    longitude: Double
+): String {
+    val latitudeDirection = if (latitude >= 0) "N" else "S"
+    val longitudeDirection = if (longitude >= 0) "E" else "O"
+
+    return String.format(
+        Locale.FRANCE,
+        "%.4f° %s · %.4f° %s",
+        kotlin.math.abs(latitude),
+        latitudeDirection,
+        kotlin.math.abs(longitude),
+        longitudeDirection
+    )
+}
+
+private fun formatTimestamp(timestamp: Long): String {
+    val formatter = DateTimeFormatter
+        .ofPattern("dd MMM yyyy 'à' HH:mm", Locale.FRENCH)
+
+    return Instant.ofEpochMilli(timestamp)
+        .atZone(ZoneId.systemDefault())
+        .format(formatter)
 }

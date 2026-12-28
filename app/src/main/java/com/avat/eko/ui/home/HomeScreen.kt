@@ -1,5 +1,9 @@
 package com.avat.eko.ui.home
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,6 +52,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -57,7 +62,6 @@ import com.avat.eko.ui.theme.EKOTheme
 import com.avat.eko.ui.theme.EkoBackground
 import com.avat.eko.ui.theme.EkoBorder
 import com.avat.eko.ui.theme.EkoGreenActive
-import com.avat.eko.ui.theme.EkoGreenContainer
 import com.avat.eko.ui.theme.EkoGreenText
 import com.avat.eko.ui.theme.EkoOrangeContainer
 import com.avat.eko.ui.theme.EkoOrangeSuspended
@@ -76,8 +80,11 @@ fun HomeScreen(
     onToggleProtection: () -> Unit,
     onOpenHistory: () -> Unit,
     permissionsGranted: Boolean = true,
-    onOpenPermissions: () -> Unit = {}
+    onOpenPermissions: () -> Unit = {},
+    lastPositionRawCoordinates: String? = null
 ) {
+    val context = LocalContext.current
+
     Surface(
         modifier = Modifier.fillMaxSize(),
         color = EkoBackground
@@ -127,7 +134,6 @@ fun HomeScreen(
                 colors = CardDefaults.cardColors(
                     containerColor = Color.Transparent
                 ),
-
             ) {
                 Row(
                     modifier = Modifier.padding(14.dp),
@@ -321,7 +327,7 @@ fun HomeScreen(
 
                     Spacer(modifier = Modifier.width(14.dp))
 
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         if (lastPositionMessage != null) {
                             val lines = lastPositionMessage.split("\n")
                             Text(
@@ -351,6 +357,31 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = EkoTextSecondary
                             )
+                        }
+                    }
+
+                    if (lastPositionMessage != null) {
+                        val textToCopy = lastPositionRawCoordinates ?: extractCoordinatesToCopy(lastPositionMessage)
+                        if (textToCopy.isNotBlank()) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(EkoSurfaceVariant)
+                                    .clickable {
+                                        val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        val clip = ClipData.newPlainText("Coordonnées", textToCopy)
+                                        clipboardManager?.setPrimaryClip(clip)
+                                        Toast.makeText(context, "Coordonnées copiées", Toast.LENGTH_SHORT).show()
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CopyIcon(
+                                    modifier = Modifier.size(18.dp),
+                                    tint = EkoTextSecondary
+                                )
+                            }
                         }
                     }
                 }
@@ -410,6 +441,15 @@ fun HomeScreen(
             }
         }
     }
+}
+
+/**
+ * Extraction lisible des coordonnées depuis un message ou une chaîne de texte.
+ */
+fun extractCoordinatesToCopy(text: String): String {
+    val lines = text.split("\n")
+    val coordLine = lines.firstOrNull { it.contains("°") || it.contains(",") || it.contains(".") } ?: text
+    return coordLine.replace(" · ", ", ").trim()
 }
 
 /**
@@ -685,6 +725,36 @@ private fun CustomStepper(
 }
 
 @Composable
+fun CopyIcon(
+    modifier: Modifier = Modifier,
+    tint: Color = EkoTextSecondary
+) {
+    Canvas(modifier = modifier) {
+        val w = size.width
+        val h = size.height
+        val strokeW = w * 0.10f
+
+        val backRect = Rect(w * 0.35f, h * 0.15f, w * 0.85f, h * 0.65f)
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(backRect.left, backRect.top),
+            size = Size(backRect.width, backRect.height),
+            cornerRadius = CornerRadius(w * 0.08f),
+            style = Stroke(width = strokeW)
+        )
+
+        val frontRect = Rect(w * 0.15f, h * 0.35f, w * 0.65f, h * 0.85f)
+        drawRoundRect(
+            color = tint,
+            topLeft = Offset(frontRect.left, frontRect.top),
+            size = Size(frontRect.width, frontRect.height),
+            cornerRadius = CornerRadius(w * 0.08f),
+            style = Stroke(width = strokeW)
+        )
+    }
+}
+
+@Composable
 fun CheckMarkIcon(
     modifier: Modifier = Modifier,
     tint: Color = EkoGreenText
@@ -930,7 +1000,7 @@ private fun ShieldIcon(
             )
             drawRoundRect(
                 color = tint,
-                topLeft = Offset(w * 0.60f - barW / 2, topY),
+                topLeft = Offset(w * 0.59f - barW / 2, topY),
                 size = Size(barW, barH),
                 cornerRadius = CornerRadius(barW / 2)
             )
@@ -1022,7 +1092,8 @@ fun HomeScreenActivePreview() {
             onToggleProtection = {},
             onOpenHistory = {},
             permissionsGranted = true,
-            onOpenPermissions = {}
+            onOpenPermissions = {},
+            lastPositionRawCoordinates = "48.8566, 2.3522"
         )
     }
 }
@@ -1038,7 +1109,8 @@ fun HomeScreenPermissionsIncompletePreview() {
             onToggleProtection = {},
             onOpenHistory = {},
             permissionsGranted = false,
-            onOpenPermissions = {}
+            onOpenPermissions = {},
+            lastPositionRawCoordinates = "48.8566, 2.3522"
         )
     }
 }
