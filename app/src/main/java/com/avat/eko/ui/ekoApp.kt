@@ -1,5 +1,11 @@
 package com.avat.eko.ui
 
+import androidx.compose.runtime.LaunchedEffect
+import android.content.Context
+import com.avat.eko.ui.home.DisableProtectionContent
+import android.app.AlarmManager
+import android.widget.Toast
+import com.avat.eko.data.scheduling.ProtectionReactivationScheduler
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -20,6 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.avat.eko.data.local.EkoDatabase
 import com.avat.eko.data.local.LocationSampleEntity
+import com.avat.eko.data.preferences.ProtectionMode
 import com.avat.eko.data.preferences.ProtectionSettings
 import com.avat.eko.data.preferences.ProtectionSettingsStore
 import com.avat.eko.data.repository.EkoRepository
@@ -39,7 +46,8 @@ import java.util.Locale
 private enum class EkoScreen {
     HOME,
     HISTORY,
-    PERMISSIONS
+    PERMISSIONS,
+    DISABLE_PROTECTION
 }
 
 @Composable
@@ -85,6 +93,21 @@ fun EkoApp() {
 
     val locationPermissionsGranted = permissionStates["location_precise"] == true && permissionStates["location_background"] == true
 
+    LaunchedEffect(protectionActive, locationPermissionsGranted) {
+        if (protectionActive && locationPermissionsGranted) {
+            val serviceIntent =
+                Intent(context, LocationTrackingService::class.java).apply {
+                    action = LocationTrackingService.ACTION_START
+                }
+
+            try {
+                ContextCompat.startForegroundService(context, serviceIntent)
+            } catch (_: SecurityException) {
+                // Le suivi reste signalé comme actif, mais Android a refusé le service.
+            }
+        }
+    }
+
     fun refreshPermissionStates() {
         permissionStates = readPermissionStates(context)
     }
@@ -117,10 +140,16 @@ fun EkoApp() {
         EkoScreen.HOME -> {
             HomeScreen(
                 protectionActive = protectionActive,
-                reactivationMessage = if (!protectionActive) {
-                    "Réactivation prévue à 18:30"
-                } else {
-                    null
+                reactivationMessage = when (settings.mode) {
+                    ProtectionMode.DISABLED_UNTIL_TIME ->
+                        settings.reactivationAtMillis?.let { timestamp ->
+                            "Réactivation prévue à ${formatClockTime(timestamp)}"
+                        } ?: "Réactivation programmée"
+
+                    ProtectionMode.DISABLED_UNTIL_MANUAL_REACTIVATION ->
+                        "En attente de réactivation manuelle"
+
+                    ProtectionMode.ACTIVE -> null
                 },
                 lastPositionMessage = latestLocation?.let { location ->
                     formatLocation(location)
@@ -130,27 +159,11 @@ fun EkoApp() {
                 },
                 onToggleProtection = {
                     if (protectionActive) {
-                        coroutineScope.launch {
-                            settingsStore.disableUntilManualReactivation(
-                                disabledSinceMillis = System.currentTimeMillis()
-                            )
-                            context.stopService(
-                                Intent(context, LocationTrackingService::class.java)
-                            )
-                        }
+                        currentScreen = EkoScreen.DISABLE_PROTECTION
                     } else if (locationPermissionsGranted) {
                         coroutineScope.launch {
-                            val serviceIntent =
-                                Intent(context, LocationTrackingService::class.java).apply {
-                                    action = LocationTrackingService.ACTION_START
-                                }
-
-                            try {
-                                ContextCompat.startForegroundService(context, serviceIntent)
-                                settingsStore.activateProtection()
-                            } catch (_: SecurityException) {
-                                context.stopService(serviceIntent)
-                            }
+                            ProtectionReactivationScheduler.cancel(context)
+                            settingsStore.activateProtection()
                         }
                     } else {
                         currentScreen = EkoScreen.PERMISSIONS
@@ -238,6 +251,79 @@ fun EkoApp() {
                 }
             )
         }
+
+        EkoScreen.DISABLE_PROTECTION -> {
+            BackHandler {
+                currentScreen = EkoScreen.HOME
+            }
+
+            DisableProtectionContent(
+                onConfirm = { durationMinutes ->
+                    val alarmManager =
+                        context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+                    val exactAlarmsAllowed =
+                        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                                alarmManager.canScheduleExactAlarms()
+
+                    if (durationMinutes != null && !exactAlarmsAllowed) {
+                        Toast.makeText(
+                            context,
+                            "Autorise « Alarmes et rappels », puis confirme à nouveau.",
+                            Toast.LENGTH_LONG
+                        ).show()
+
+                        val intent = Intent(
+                            Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.fromParts("package", context.packageName, null)
+                        )
+                        settingsLauncher.launch(intent)
+                    } else {
+                        coroutineScope.launch {
+                            val now = System.currentTimeMillis()
+
+                            if (durationMinutes == null) {
+                                ProtectionReactivationScheduler.cancel(context)
+                                settingsStore.disableUntilManualReactivation(now)
+                            } else {
+                                val reactivationAt =
+                                    now + durationMinutes * 60_000L
+
+                                try {
+                                    val scheduled =
+                                        ProtectionReactivationScheduler.schedule(
+                                            context,
+                                            reactivationAt
+                                        )
+
+                                    if (!scheduled) return@launch
+
+                                    settingsStore.disableUntil(
+                                        reactivationAtMillis = reactivationAt,
+                                        disabledSinceMillis = now
+                                    )
+                                } catch (_: SecurityException) {
+                                    Toast.makeText(
+                                        context,
+                                        "EKO n’a pas pu programmer la réactivation.",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    return@launch
+                                }
+                            }
+
+                            context.stopService(
+                                Intent(context, LocationTrackingService::class.java)
+                            )
+                            currentScreen = EkoScreen.HOME
+                        }
+                    }
+                },
+                onCancel = {
+                    currentScreen = EkoScreen.HOME
+                }
+            )
+        }
     }
 }
 
@@ -321,6 +407,14 @@ private fun formatCoordinates(
 private fun formatTimestamp(timestamp: Long): String {
     val formatter = DateTimeFormatter
         .ofPattern("dd MMM yyyy 'à' HH:mm", Locale.FRENCH)
+
+    return Instant.ofEpochMilli(timestamp)
+        .atZone(ZoneId.systemDefault())
+        .format(formatter)
+}
+
+private fun formatClockTime(timestamp: Long): String {
+    val formatter = DateTimeFormatter.ofPattern("HH:mm", Locale.FRENCH)
 
     return Instant.ofEpochMilli(timestamp)
         .atZone(ZoneId.systemDefault())
