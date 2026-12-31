@@ -57,6 +57,9 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".data.scheduling.ProtectionReminderReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

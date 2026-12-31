@@ -1,5 +1,6 @@
 package com.avat.eko.ui
 
+import com.avat.eko.data.scheduling.ProtectionReminderScheduler
 import androidx.compose.runtime.LaunchedEffect
 import android.content.Context
 import com.avat.eko.ui.home.DisableProtectionContent
@@ -163,6 +164,7 @@ fun EkoApp() {
                     } else if (locationPermissionsGranted) {
                         coroutineScope.launch {
                             ProtectionReactivationScheduler.cancel(context)
+                            ProtectionReminderScheduler.cancel(context)
                             settingsStore.activateProtection()
                         }
                     } else {
@@ -285,7 +287,12 @@ fun EkoApp() {
                             if (durationMinutes == null) {
                                 ProtectionReactivationScheduler.cancel(context)
                                 settingsStore.disableUntilManualReactivation(now)
+                                ProtectionReminderScheduler.schedule(
+                                    context,
+                                    now + 12 * 60 * 60 * 1000L
+                                )
                             } else {
+                                ProtectionReminderScheduler.cancel(context)
                                 val reactivationAt =
                                     now + durationMinutes * 60_000L
 
